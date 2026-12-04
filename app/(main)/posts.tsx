@@ -5,6 +5,7 @@ import openClawArt from "../_images/open-claw-art.png";
 import perfectTitleArt from "../_images/perfect-title-art.png";
 import composioLinearAgentArt from "../_images/composio-linear-agent-art.png";
 import hnLaunchArt from "../_images/hn-launch-art.png";
+import ww2Art from "../_images/ww2-in-5-minutes-art.png";
 
 export function XIcon() {
   return (
@@ -25,6 +26,15 @@ export function XIcon() {
 }
 
 export const posts = [
+  {
+    slug: "ww2-in-5-minutes-claude-fable",
+    title: "I Asked Claude Fable 5.2 for World War II in 5 Minutes. Here's How It Built It",
+    description:
+      "One brief, one HTML file of 1,166 lines, then one round of blunt feedback that turned it into a 1080p video. Here's what the model built, what broke, and the numbers behind the fix.",
+    shortDescription: "A canvas engine driven by one clock, 27 of 50 narration lines overrunning their slots, and a 9,000-frame offline render that fixed it.",
+    editedAt: "2026-12-04",
+    image: ww2Art,
+  },
   {
     slug: "launch-on-hacker-news",
     title: "How to Launch on Hacker News, Based on 583 Comments",

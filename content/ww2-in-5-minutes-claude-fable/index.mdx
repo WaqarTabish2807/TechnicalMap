@@ -1,0 +1,117 @@
+---
+title: "I Asked Claude Fable 5.2 for World War II in 5 Minutes. Here's How It Built It"
+seoTitle: "Claude Fable 5.2 One-Shot Test: An Animated WW2 Documentary, Broken Down"
+blurb: "One brief, one HTML file of 1,166 lines, then one round of blunt feedback that turned it into a 1080p video. Here's what the model built, what broke, and the numbers behind the fix."
+description: "A breakdown of how Claude Fable 5.2 built an animated five-minute World War II documentary from one brief: the canvas engine, the map tricks, why the audio fell apart, and the offline render that fixed it."
+publishedAt: "2026-12-04"
+editedAt: "2026-12-04"
+---
+
+**TL;DR:** I gave Claude Fable 5.2 one long brief and got back a single HTML file that animates the whole of World War II in five minutes. It looked great and sounded terrible. One round of blunt feedback later, it rendered all 9,000 frames offline, re-voiced the narration and wrote a new score. You can [watch the final version here](https://ww2-in-5-minutes.vercel.app/).
+
+<video controls playsInline preload="metadata" poster="https://ww2-in-5-minutes.vercel.app/poster.jpg" style={{width:'100%',borderRadius:'12px',display:'block',margin:'2rem 0',background:'#000'}}>
+  <source src="https://ww2-in-5-minutes.vercel.app/ww2-in-5-minutes.mp4" type="video/mp4" />
+</video>
+
+## Why I Tested Claude Fable 5.2 With a History Documentary
+
+Claude Fable 5.2 came out on Monday, 9 November, and I didn't get time to test it properly that week. I got to it on Sunday the 15th, at my workspace around 11pm.
+
+I didn't want to test it with a to-do app. Everyone does that, and every model passes. So I wrote a brief for something that has a lot of ways to go wrong at once: the whole of World War II, Europe and the Pacific, as one five-minute animated documentary with maps, army arrows, a date counter, narration and music.
+
+History is a good stress test because you can check it. If Poland is the wrong colour on 17 September 1939, or the Red Army shows up a week early, anyone who knows the period will spot it. A pretty animation with wrong dates is still wrong.
+
+When I hit enter, I was thinking that if this comes back working as it is, I'll literally call my friend. We'd been playing Globle the week before and ended up talking about WW2 the whole time.
+
+If you want the full brief I used, message me and I'll send it over.
+
+## What One Response Built
+
+It came back as one file, `ww2-in-5-minutes.html`, about 1,166 lines. No framework and no build step, just d3 and topojson from a CDN, a canvas and a lot of JavaScript.
+
+![Westerplatte, 1 September 1939, 04:45. The cold open zooms into the Polish coast.](/images/ww2-in-5-minutes/frame-6.jpg)
+
+The part I liked most is how it handles time. The whole film runs on one master clock, `T`, which is just seconds from 0 to 300. Every scene, label, arrow and colour on screen is worked out from `T` on every frame. Nothing is "playing" in the usual sense, so you can jump to 2:05 and get the exact frame for 2:05.
+
+The helpers that make this work are tiny. Here's the keyframe function it uses for numbers like zoom and opacity:
+
+```js
+function kf(list, t) { // piecewise-linear numeric keyframes [[t,v],...]
+  if (t <= list[0][0]) return list[0][1];
+  for (let i = 1; i < list.length; i++) if (t < list[i][0])
+    return lerp(list[i - 1][1], list[i][1], (t - list[i - 1][0]) / (list[i][0] - list[i - 1][0]));
+  return list[list.length - 1][1];
+}
+```
+
+There's a second version, `kfPts`, that does the same thing for whole lists of points with easing, and that's what moves the front lines. Front lines are stored as latitude and longitude points, smoothed with a Catmull-Rom curve, then projected onto the map. So the Eastern Front can bend from Leningrad to the Black Sea and still sit on the right cities however far the camera zooms.
+
+![17 September 1939. The Soviet invasion from the east, with the secret protocol line.](/images/ww2-in-5-minutes/frame-52.jpg)
+
+### How the map knows who controls what
+
+Who owns each country is a table called `CTL`. Each row says, at this second of the film, these countries (by their ISO number) go to this side, fading over this many seconds. At 43 seconds Poland goes to the Axis. At 73 seconds the Netherlands, Belgium and Luxembourg follow. It's basically a spreadsheet of the war, and the renderer just looks up the current state for every country on every frame.
+
+The map itself is d3's Natural Earth projection, rotated so the Pacific doesn't get cut in half at the date line. That matters a lot once the film moves to Pearl Harbor and Midway.
+
+![Pearl Harbor, 7 December 1941, 07:55.](/images/ww2-in-5-minutes/frame-125.jpg)
+
+### What it checked before handing it over
+
+It didn't just write the code and stop. It opened the page in a browser, seeked through the film and looked at about 35 frames. It found labels overlapping and fixed them. It flagged that the base map uses modern borders, so things like East Prussia don't match 1939 exactly.
+
+It also measured speed. The first version took a median of 18.5 ms to draw a frame, which is too slow for smooth 60 fps. It turned off d3's adaptive resampling (`precision(0)`), used a coarser grid and skipped drawing anything off screen. That got the median down to 10.8 ms, and the slow frames (p90) from 24.6 ms to 15.6 ms.
+
+## What Broke When I Pressed Play
+
+The map was great, and I called my roommate over to watch it. Then the narrator started talking and it fell apart.
+
+This is what I typed back, word for word:
+
+> Its lagging + the audio is not in sync / Narrator speaks and stops and the audio cutss / the voice is ugly / Use different audi / I asked you to create complete video. This is not what I wanted
+
+Rude, but fair. And when it went looking, the cause was simple. The first version used the browser's built-in speech voice, and each subtitle line had a fixed slot. 27 of the 50 lines took longer to say than their slot allowed. Every time a new line started, the code cancelled whatever was still being spoken, so you'd hear half a sentence and then the next one.
+
+The lag had a similar cause. Drawing live in the browser while also running speech and Web Audio is a lot to ask from a laptop, and any slow frame shows.
+
+The thing I'd asked for in the first place was a video. A web page that tries to act like a video in real time was always going to have these problems.
+
+## Round Two: Rendering the Film Offline
+
+It asked me one question, which voice I wanted, and then rebuilt the whole thing as a proper video file.
+
+![5 December 1941. The drive on Moscow stalls.](/images/ww2-in-5-minutes/frame-112.jpg)
+
+### Frames
+
+Because every frame is a function of `T`, rendering offline is easy. It added a small hook, `__frame(t)`, that draws the frame for time `t` and returns it as a JPEG. A Node script opened the page in headless Brave over the Chrome DevTools Protocol, called `__frame` for every 1/30th of a second, and piped the images into ffmpeg.
+
+That's 9,000 frames for 300 seconds at 30 fps, split across 4 workers and stitched together at the end. It took about 38 minutes. Nothing can lag in a file like that, because nothing is happening in real time.
+
+### Voice
+
+The new voice is Microsoft's `en-US-ChristopherNeural` through `edge-tts`, at +14% speed. It trimmed the script from 710 words to 666 so it would fit, recorded each of the 50 lines as its own file, and cut the silence off both ends.
+
+Then it scheduled them. The first pass places every line as early as it can without overlapping the one before. The second pass pushes each line back toward the moment its scene happens. With a 0.18 second gap between lines and nothing more than 0.7 seconds early, the latest any line lands is 0.69 seconds after its planned time.
+
+### Music
+
+The score is generated in Python with numpy, no samples. It's slow string chords on a loop (D minor, B flat, G minor, A, ten seconds each), a sub bass, drums on the big moments and a reverb. The music dips by up to 60% under the narrator so you can hear every word.
+
+For Hiroshima it goes completely silent. That was a deliberate choice in the code, and it's the moment in the film that hits hardest.
+
+![9 August 1945. Nagasaki, and the Soviet invasion of Manchuria.](/images/ww2-in-5-minutes/frame-262.jpg)
+
+### Getting it online
+
+The master file came out at 1.36 GB, 1080p at 30 fps. For the web it made a second copy with light denoising and a two-pass encode at 2,300 kbps, which brought it down to 91 MB. That went on [Vercel](https://ww2-in-5-minutes.vercel.app/) as a static page with chapter buttons and a preview image for link cards.
+
+## What I Took From It
+
+The first response wasn't the impressive part. The brief did most of the work, and one round of blunt feedback closed the rest of the gap.
+
+There are two things I'd change next time. Free voices still sound robotic, so I'd get the narration from ElevenLabs. And I'd go deeper on the explanation, with real photos from the time laid over the maps. Public archives have plenty of those.
+
+![22 June 1944. Operation Bagration destroys Army Group Centre.](/images/ww2-in-5-minutes/frame-212.jpg)
+
+If you want to see the full five minutes, [it's here](https://ww2-in-5-minutes.vercel.app/).
