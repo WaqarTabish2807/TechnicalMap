@@ -138,6 +138,25 @@ export default function PostPage({ content }: { content: Post }) {
                         }}
                     />
                 )}
+                {frontmatter.video && (
+                    <script
+                        type="application/ld+json"
+                        dangerouslySetInnerHTML={{
+                            __html: JSON.stringify({
+                                "@context": "https://schema.org",
+                                "@type": "VideoObject",
+                                name: frontmatter.video.name,
+                                description: frontmatter.video.description,
+                                thumbnailUrl: frontmatter.video.thumbnailUrl,
+                                contentUrl: frontmatter.video.contentUrl,
+                                ...(frontmatter.video.embedUrl ? { embedUrl: frontmatter.video.embedUrl } : {}),
+                                duration: frontmatter.video.duration,
+                                uploadDate: frontmatter.video.uploadDate ?? frontmatter.publishedAt,
+                                creator: { "@id": PERSON_ID },
+                            }),
+                        }}
+                    />
+                )}
                 {frontmatter.dataset && (
                     <script
                         type="application/ld+json"

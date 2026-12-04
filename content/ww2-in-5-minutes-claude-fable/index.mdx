@@ -1,8 +1,16 @@
 ---
 title: "I Asked Claude Fable 5.2 for World War II in 5 Minutes. Here's How It Built It"
-seoTitle: "Claude Fable 5.2 One-Shot Test: An Animated WW2 Documentary, Broken Down"
+seoTitle: "Claude Fable 5.2 One-Shot Test: A WW2 Documentary Breakdown"
 blurb: "One brief, one HTML file of 1,166 lines, then one round of blunt feedback that turned it into a 1080p video. Here's what the model built, what broke, and the numbers behind the fix."
-description: "A breakdown of how Claude Fable 5.2 built an animated five-minute World War II documentary from one brief: the canvas engine, the map tricks, why the audio fell apart, and the offline render that fixed it."
+description: "How Claude Fable 5.2 built a five-minute animated WW2 documentary from one brief, why the audio broke, and how a 9,000-frame offline render fixed it."
+video:
+  name: "World War II in 5 Minutes"
+  description: "An animated documentary of World War II, Europe and the Pacific, 1939 to 1945, built with Claude Fable 5.2 from one brief."
+  thumbnailUrl: "https://ww2-in-5-minutes.vercel.app/poster.jpg"
+  contentUrl: "https://ww2-in-5-minutes.vercel.app/ww2-in-5-minutes.mp4"
+  embedUrl: "https://ww2-in-5-minutes.vercel.app/"
+  duration: "PT5M"
+  uploadDate: "2026-11-15"
 publishedAt: "2026-12-04"
 editedAt: "2026-12-04"
 ---
@@ -15,7 +23,7 @@ editedAt: "2026-12-04"
 
 ## Why I Tested Claude Fable 5.2 With a History Documentary
 
-Claude Fable 5.2 came out on Monday, 9 November, and I didn't get time to test it properly that week. I got to it on Sunday the 15th, at my workspace around 11pm.
+Anthropic's Claude Fable 5.2 came out on Monday, 9 November, and I didn't get time to test it properly that week. I got to it on Sunday the 15th, at my workspace around 11pm.
 
 I didn't want to test it with a to-do app. Everyone does that, and every model passes. So I wrote a brief for something that has a lot of ways to go wrong at once: the whole of World War II, Europe and the Pacific, as one five-minute animated documentary with maps, army arrows, a date counter, narration and music.
 
@@ -25,7 +33,7 @@ When I hit enter, I was thinking that if this comes back working as it is, I'll 
 
 If you want the full brief I used, message me and I'll send it over.
 
-## What One Response Built
+## What Claude Fable 5.2 Built From One Prompt
 
 It came back as one file, `ww2-in-5-minutes.html`, about 1,166 lines. No framework and no build step, just d3 and topojson from a CDN, a canvas and a lot of JavaScript.
 
@@ -62,7 +70,7 @@ It didn't just write the code and stop. It opened the page in a browser, seeked 
 
 It also measured speed. The first version took a median of 18.5 ms to draw a frame, which is too slow for smooth 60 fps. It turned off d3's adaptive resampling (`precision(0)`), used a coarser grid and skipped drawing anything off screen. That got the median down to 10.8 ms, and the slow frames (p90) from 24.6 ms to 15.6 ms.
 
-## What Broke When I Pressed Play
+## Why the AI Narration Went Out of Sync
 
 The map was great, and I called my roommate over to watch it. Then the narrator started talking and it fell apart.
 
@@ -76,7 +84,7 @@ The lag had a similar cause. Drawing live in the browser while also running spee
 
 The thing I'd asked for in the first place was a video. A web page that tries to act like a video in real time was always going to have these problems.
 
-## Round Two: Rendering the Film Offline
+## How an Offline Render Fixed the Lag and the Audio
 
 It asked me one question, which voice I wanted, and then rebuilt the whole thing as a proper video file.
 
@@ -115,3 +123,25 @@ There are two things I'd change next time. Free voices still sound robotic, so I
 ![22 June 1944. Operation Bagration destroys Army Group Centre.](/images/ww2-in-5-minutes/frame-212.jpg)
 
 If you want to see the full five minutes, [it's here](https://ww2-in-5-minutes.vercel.app/).
+
+## FAQs
+
+### Can Claude Fable 5.2 make a video from one prompt?
+
+Not directly. From one brief it wrote a single HTML file of 1,166 lines that animates the film in a browser. Turning that into an MP4 took a second round, where it rendered all 9,000 frames offline with headless Brave and ffmpeg.
+
+### What tools did the World War II animation use?
+
+The page uses d3 and topojson for the map, a canvas for drawing and plain JavaScript for the timing. The final video used headless Brave over the Chrome DevTools Protocol for frames, edge-tts for the voice, numpy for the music and ffmpeg to encode it.
+
+### Why did the narration cut out in the first version?
+
+Each subtitle line had a fixed slot, and 27 of the 50 lines took longer to say than their slot. Every new line cancelled the one still being spoken, so sentences got cut in half.
+
+### How long did the offline render take?
+
+About 38 minutes for 9,000 frames at 30 fps, split across 4 workers. The master file is 1.36 GB, and the web copy is 91 MB.
+
+### Where can I watch the finished film?
+
+It's at [ww2-in-5-minutes.vercel.app](https://ww2-in-5-minutes.vercel.app/), with chapter buttons for each year of the war.
