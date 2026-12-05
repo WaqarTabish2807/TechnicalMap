@@ -38,6 +38,9 @@ export async function getStaticPaths() {
     };
 }
 
+const withTimezone = (date: string) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T00:00:00+00:00` : date;
+
 const formatter = new Intl.DateTimeFormat("en-US", {
     month: "long",
     year: "numeric",
@@ -151,7 +154,8 @@ export default function PostPage({ content }: { content: Post }) {
                                 contentUrl: frontmatter.video.contentUrl,
                                 ...(frontmatter.video.embedUrl ? { embedUrl: frontmatter.video.embedUrl } : {}),
                                 duration: frontmatter.video.duration,
-                                uploadDate: frontmatter.video.uploadDate ?? frontmatter.publishedAt,
+                                // Google wants a full datetime with a timezone; date-only values get midnight UTC.
+                                uploadDate: withTimezone(frontmatter.video.uploadDate ?? frontmatter.publishedAt),
                                 creator: { "@id": PERSON_ID },
                             }),
                         }}
